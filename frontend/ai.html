@@ -201,10 +201,11 @@
    1. GEMINI AI HELPER
    ===================================================== */
 function getKey(){ return localStorage.getItem('ss_key') || ''; }
+function getModel(){ return localStorage.getItem('ss_model') || 'gemini-2.5-flash'; }
+const WORKER_URL = "https://floral-thunder-9e54.syncstudy62.workers.dev";
 
-async function askGemini(prompt, opts = {}){function getModel(){ return localStorage.getItem('ss_model') || 'gemini-2.5-flash'; }
+async function askGemini(prompt, opts = {}){
   const key = getKey();
-  if(!key) throw new Error('NO_KEY');
   const body = {
     contents: opts.history ? opts.history : [{ role:'user', parts:[{ text: prompt }] }],
     generationConfig: { temperature: opts.temperature ?? 0.7 }
@@ -212,25 +213,52 @@ async function askGemini(prompt, opts = {}){function getModel(){ return localSto
   if(opts.system) body.systemInstruction = { parts:[{ text: opts.system }] };
   if(opts.json) body.generationConfig.responseMimeType = 'application/json';
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${getModel()}:generateContent`;
-  const res = await fetch(url, {
-    method:'POST',
-    headers:{ 'Content-Type':'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(body)
-  });
-  const data = await res.json();
-  if(!res.ok){
-    const m = data?.error?.message || res.statusText;
-    if(res.status === 429) throw new Error('Free limit khatam (429). 1 minute baad try karein.');
-    if(res.status === 400 && /API key/i.test(m)) throw new Error('API key galat hai. Settings me sahi key daalein.');
-    if(res.status === 404) throw new Error('Model nahi mila. Settings me dusra model chunein.');
-    throw new Error(m);
+  // 1. Agar user ne apni Key daali hai, to uski Key se
+  if(key){
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${getModel()}:generateContent`;
+    const res = await fetch(url, {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if(data.candidates) return data.candidates[0].content.parts[0].text;
+    if(data.error) throw new Error(data.error.message);
+    throw new Error("Key Error");
   }
-  const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-  if(!text) throw new Error('AI ne khali jawab diya, dobara try karein.');
-  return text;
+
+  // 2. Nahi to Worker se - bina Key ke
+  const res2 = await fetch(WORKER_URL, {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json' },
+    body: JSON.stringify({ model: getModel(), ...body })
+  });
+  const data2 = await res2.json();
+
+  // 3. Limit khatam hone pe box dikhao
+  if(res2.status === 429 || (data2.error && JSON.stringify(data2.error).toLowerCase().includes("quota"))){
+    showLimitBox();
+    throw new Error("LIMIT_OVER");
+  }
+  if(data2.candidates) return data2.candidates[0].content.parts[0].text;
+  if(data2.text) return data2.text;
+  if(data2.error) { showLimitBox(); throw new Error(data2.error.message || "Worker Error"); }
+  return JSON.stringify(data2);
 }
 
+function showLimitBox(){
+  let box = document.getElementById('limitBox');
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'limitBox';
+    box.style.cssText = "position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#fff3cd;border:1px solid #ffcc00;padding:14px;border-radius:12px;z-index:9999;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.2);max-width:90%";
+    box.innerHTML = `<b>AI ki daily limit khatam ho gayi hai.</b><br>Apni free API Key bana ke aage chalao.<br><br>
+    <a href="https://aistudio.google.com/apikey" target="_blank" style="background:#4285F4;color:white;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:bold">Create API Key</a>
+    <button onclick="document.getElementById('limitBox').style.display='none'" style="margin-left:8px;padding:8px 10px;border-radius:8px">Band karo</button>
+    <br><small>Key bana ke upar API KEY SETTINGS me daal do</small>`;
+    document.body.appendChild(box);
+  } else { box.style.display = 'block'; }
+}
 function updateStatus(){
   const el = document.getElementById('aiStatus');
   if(getKey()){ el.textContent = 'Gemini AI ON'; el.className = 'pill on'; }
