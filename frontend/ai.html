@@ -201,7 +201,7 @@
    1. GEMINI AI HELPER
    ===================================================== */
 // ============ 1. KEY + MODEL + WORKER ============
-function getKey(){ return localStorage.getItem('ss_key') || ''; }
+function getKey(){ return "worker"; }
 function getModel(){ return localStorage.getItem('ss_model') || 'gemini-2.0-flash'; }
 const WORKER_URL = "https://floral-thunder-9e54.syncstudy62.workers.dev";
 const FALLBACK_MODELS = ['gemini-2.0-flash','gemini-2.5-flash','gemini-1.5-flash'];
