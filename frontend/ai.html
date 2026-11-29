@@ -200,65 +200,101 @@
 /* =====================================================
    1. GEMINI AI HELPER
    ===================================================== */
+// ============ 1. KEY + MODEL + WORKER ============
 function getKey(){ return localStorage.getItem('ss_key') || ''; }
-function getModel(){ return localStorage.getItem('ss_model') || 'gemini-2.5-flash'; }
+function getModel(){ return localStorage.getItem('ss_model') || 'gemini-2.0-flash'; }
 const WORKER_URL = "https://floral-thunder-9e54.syncstudy62.workers.dev";
+const FALLBACK_MODELS = ['gemini-2.0-flash','gemini-2.5-flash','gemini-1.5-flash'];
 
+// ============ 2. STUDY MODE - Video jaisa ChatGPT ============
+const STUDY_SYSTEM = {
+  timetable: `You are StudySync Study Mode, like ChatGPT Study Mode. Never give timetable directly. Step 1: Ask 3 short questions - kitne ghante padh sakti ho, kaunse subject weak hai, school/college timing kya hai. If user already answered, then make a realistic timetable in table form with time, subject, break. End with 1 motivation line + ask "Kal se follow karogi?". Language: Easy Hindi + English mix.`,
+  progress: `You are StudySync Study Mode, like ChatGPT Study Mode. User ka progress dekh ke teacher jaisa analysis do. Format: 1) Kya accha kiya 2) 2 galtiyan kahan ho rahi hai 3) Kaise sudharegi - 3 easy steps 4) Agle hafte ka target. End me 1 chhota quiz pucho. Kabhi sirf number mat do, samjha ke batao. Language: Easy Hindi + English mix.`,
+  notes: `You are StudySync Study Mode, like ChatGPT Study Mode. Topic ko pehle bahut easy Hindi + English mix me samjhao, jaise 10 saal ke bacche ko samjha rahe ho. Fir 1 real life example do. Fir 5 most important points. Fir 1 yaad rakhne wali trick. Last me 3 quiz questions pucho, answer mat do.`,
+  chat: `You are StudySync Study Mode, like ChatGPT Study Mode. Kabhi seedha answer mat do. Pehle hint do, fir step-by-step samjhao, fir user se pucho "Samajh aaya? Agla step batau?" Har jawab ke end me 1 sawal pucho. Language: User jis language me bole usi me jawab do, easy Hindi + English mix.`,
+  quiz: `You are StudySync Study Mode. 5 quiz questions banao, har question ke 4 options do. Answer last me alag se do. Pehle questions, fir answer key.`
+};
+
+function getStudySystem(prompt){
+  const p = (prompt||"").toLowerCase();
+  if(p.includes("timetable") || p.includes("time table") || p.includes("routine") || p.includes("schedule")) return STUDY_SYSTEM.timetable;
+  if(p.includes("progress") || p.includes("report") || p.includes("marks") || p.includes("performance") || p.includes("meri padhai kaisi")) return STUDY_SYSTEM.progress;
+  if(p.includes("notes") || p.includes("note") || p.includes("samjhao") || p.includes("explain") || p.includes("chapter")) return STUDY_SYSTEM.notes;
+  if(p.includes("quiz") || p.includes("test") || p.includes("mcq")) return STUDY_SYSTEM.quiz;
+  return STUDY_SYSTEM.chat;
+}
+
+// ============ 3. HISTORY CLEAN - Error fix ============
+function cleanContents(prompt, opts){
+  let list = [];
+  if(opts.history && Array.isArray(opts.history)){
+    list = opts.history.map(h => {
+      let t = "";
+      if(typeof h === 'string') t = h;
+      else if(h.parts && h.parts[0]) t = h.parts[0].text || "";
+      else if(h.text) t = h.text;
+      else if(h.content) t = h.content;
+      t = (t || "").toString().trim();
+      return { role: h.role === 'model' ? 'model' : 'user', parts: [{ text: t || "hi" }] };
+    }).filter(x => x.parts[0].text);
+  }
+  if(!list.length){
+    list = [{ role:'user', parts:[{ text: (prompt || "hi").toString().trim() || "hi" }] }];
+  } else if(prompt && prompt.trim()){
+    const last = list[list.length-1];
+    if(last.role === 'user' && !last.parts[0].text.includes(prompt.trim().slice(0,20))){
+      list.push({ role:'user', parts:[{ text: prompt }] });
+    }
+  }
+  return list;
+}
+
+// ============ 4. CALL - Worker ya Key ============
+async function callOne(model, body, key){
+  if(key){
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) });
+    const d = await r.json().catch(()=>({}));
+    return { status: r.status, data: d };
+  } else {
+    const r = await fetch(WORKER_URL, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ model: model, ...body }) });
+    const d = await r.json().catch(()=>({}));
+    return { status: r.status, data: d };
+  }
+}
+
+// ============ 5. MAIN AI - Sab yahin se chalega ============
 async function askGemini(prompt, opts = {}){
   const key = getKey();
-  const body = {
-    contents: opts.history ? opts.history : [{ role:'user', parts:[{ text: prompt }] }],
-    generationConfig: { temperature: opts.temperature ?? 0.7 }
-  };
-  if(opts.system) body.systemInstruction = { parts:[{ text: opts.system }] };
-  if(opts.json) body.generationConfig.responseMimeType = 'application/json';
-
-  // 1. Agar user ne apni Key daali hai, to uski Key se
-  if(key){
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${getModel()}:generateContent`;
-    const res = await fetch(url, {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify(body)
-    });
-    const data = await res.json();
-    if(data.candidates) return data.candidates[0].content.parts[0].text;
-    if(data.error) throw new Error(data.error.message);
-    throw new Error("Key Error");
+  const startModel = getModel();
+  const models = [startModel, ...FALLBACK_MODELS.filter(m => m !== startModel)];
+  let lastErr = "";
+  for(const model of models){
+    const body = {
+      contents: cleanContents(prompt, opts),
+      generationConfig: { temperature: opts.temperature ?? 0.7 }
+    };
+    const finalSystem = opts.system || getStudySystem(prompt);
+    if(finalSystem) body.systemInstruction = { parts:[{ text: finalSystem }] };
+    if(opts.json) body.generationConfig.responseMimeType = 'application/json';
+    try{
+      const { status, data } = await callOne(model, body, key);
+      if(data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) return data.candidates[0].content.parts[0].text;
+      if(data.text) return data.text;
+      const errStr = JSON.stringify(data.error || data || "").toLowerCase();
+      lastErr = data.error?.message || "Error";
+      if(status === 429 || errStr.includes("quota") || errStr.includes("exceeded")){ showLimitBox(); throw new Error("LIMIT_OVER"); }
+      if(status === 503 || status === 500 || errStr.includes("overloaded") || errStr.includes("high demand") || errStr.includes("unavailable")) continue;
+      if(data.error) continue;
+    } catch(e){ if(e.message === "LIMIT_OVER") throw e; lastErr = e.message; continue; }
   }
-
-  // 2. Nahi to Worker se - bina Key ke
-  const res2 = await fetch(WORKER_URL, {
-    method:'POST',
-    headers:{ 'Content-Type':'application/json' },
-    body: JSON.stringify({ model: getModel(), ...body })
-  });
-  const data2 = await res2.json();
-
-  // 3. Limit khatam hone pe box dikhao
-  if(res2.status === 429 || (data2.error && JSON.stringify(data2.error).toLowerCase().includes("quota"))){
-    showLimitBox();
-    throw new Error("LIMIT_OVER");
-  }
-  if(data2.candidates) return data2.candidates[0].content.parts[0].text;
-  if(data2.text) return data2.text;
-  if(data2.error) { showLimitBox(); throw new Error(data2.error.message || "Worker Error"); }
-  return JSON.stringify(data2);
+  showLimitBox();
+  throw new Error(lastErr || "AI busy hai, thodi der baad try karo");
 }
 
-function showLimitBox(){
-  let box = document.getElementById('limitBox');
-  if(!box){
-    box = document.createElement('div');
-    box.id = 'limitBox';
-    box.style.cssText = "position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#fff3cd;border:1px solid #ffcc00;padding:14px;border-radius:12px;z-index:9999;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.2);max-width:90%";
-    box.innerHTML = `<b>AI ki daily limit khatam ho gayi hai.</b><br>Apni free API Key bana ke aage chalao.<br><br>
-    <a href="https://aistudio.google.com/apikey" target="_blank" style="background:#4285F4;color:white;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:bold">Create API Key</a>
-    <button onclick="document.getElementById('limitBox').style.display='none'" style="margin-left:8px;padding:8px 10px;border-radius:8px">Band karo</button>
-    <br><small>Key bana ke upar API KEY SETTINGS me daal do</small>`;
-    document.body.appendChild(box);
-  } else { box.style.display = 'block'; }
-}
+// ============ 6. HAR PAGE KE LIYE READY FUNCTIONS ============
+async function makeTimetable(userInput){ return askGemini("Mujhe timetable chahiye: " + userInput, { system: STUDY_SYSTEM.timetable }); }
+async function makeNotes(topic){ return askGemini("Mujhe is topic ke notes chahiye:
 function updateStatus(){
   const el = document.getElementById('aiStatus');
   if(getKey()){ el.textContent = 'Gemini AI ON'; el.className = 'pill on'; }
