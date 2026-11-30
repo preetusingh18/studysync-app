@@ -1,318 +1,187 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StudySync AI</title>
-
 <style>
-body {
-  font-family: Arial, sans-serif;
-  background: #f3eef8;
-  margin: 0;
-  padding: 16px;
-}
-
-.container {
-  max-width: 520px;
-  margin: auto;
-}
-
-.card {
-  background: white;
-  padding: 18px;
-  border-radius: 16px;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-}
-
-h1 {
-  color: #6a1b9a;
-  text-align: center;
-}
-
-h2 {
-  color: #6a1b9a;
-}
-
-input, select, button {
-  width: 100%;
-  padding: 14px;
-  margin: 8px 0;
-  border-radius: 12px;
-  border: 1px solid #ddd;
-  font-size: 16px;
-  box-sizing: border-box;
-}
-
-button {
-  background: #6a1b9a;
-  color: white;
-  border: none;
-  font-weight: bold;
-}
-
-button:disabled {
-  background: #b39ddb;
-}
-
-#aiResult {
-  white-space: pre-wrap;
-  background: #f6f2fb;
-  padding: 14px;
-  border-radius: 12px;
-  margin-top: 12px;
-  display: none;
-}
-
-.links {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.links a {
-  background: #6a1b9a;
-  color: white;
-  text-decoration: none;
-  padding: 12px;
-  border-radius: 12px;
-  text-align: center;
-  font-weight: bold;
-}
+body{font-family:Arial,sans-serif;background:#f3eef8;margin:0;padding:16px}
+.container{max-width:520px;margin:auto}
+.card{background:#fff;padding:18px;border-radius:16px;margin-bottom:16px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+h1,h2{color:#6a1b9a}h1{text-align:center}
+input,select,button{width:100%;padding:14px;margin:8px 0;border-radius:12px;border:1px solid #ddd;font-size:16px;box-sizing:border-box}
+button{background:#6a1b9a;color:#fff;border:none;font-weight:bold}
+button:disabled{background:#b39ddb}
+#aiResult{white-space:pre-wrap;background:#f6f2fb;padding:14px;border-radius:12px;margin-top:12px;display:none;line-height:1.5}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.links a{background:#6a1b9a;color:#fff;text-decoration:none;padding:12px;border-radius:12px;text-align:center;font-weight:bold}
+small{color:#666}
 </style>
 </head>
-
 <body>
 <div class="container">
+<h1>StudySync AI</h1>
 
-  <h1>StudySync AI</h1>
+<div class="card">
+  <h2>1. Gemini API Key</h2>
+  <input id="apiKey" type="password" placeholder="Paste Gemini API Key">
+  <button id="saveKeyBtn">Save API Key</button>
+  <p id="keyStatus"></p>
+  <small>Free key: <a href="https://aistudio.google.com/apikey" target="_blank">Google AI Studio</a></small>
+</div>
 
-  <div class="card">
-    <h2>1. Gemini API Key</h2>
-    
-<select id="modelSelect">
-  <option value="gemini-3.8-flash">Gemini 3.8 Flash (Recommended)</option>
-  <option value="gemini-3.7-flash">Gemini 3.7 Flash</option>
-  <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-</select>
-    <input
-      id="apiKey"
-      type="password"
-      placeholder="Paste Gemini API Key"
-    >
+<div class="card">
+  <h2>2. Generate AI</h2>
+  <select id="aiType">
+    <option value="explain">Explain Topic</option>
+    <option value="notes">Make Notes</option>
+    <option value="quiz">Make Quiz</option>
+    <option value="timetable">Make Timetable</option>
+    <option value="progress">Find Weak Points</option>
+  </select>
+  <input id="topic" type="text" placeholder="Enter topic or subject">
+  <button id="generateBtn">Generate</button>
+  <p id="aiStatus"></p>
+  <small id="modelUsed"></small>
+  <div id="aiResult"></div>
+</div>
 
-    <button id="saveKeyBtn">Save API Key</button>
-
-    <p id="keyStatus"></p>
-
-    <p>
-      Free API key: 
-      <a href="https://aistudio.google.com/apikey" target="_blank">
-        Google AI Studio
-      </a>
-    </p>
+<div class="card">
+  <h2>Go to</h2>
+  <div class="links">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="notes.html">Notes</a>
+    <a href="quiz.html">Quiz</a>
+    <a href="timetable.html">Timetable</a>
+    <a href="progress.html">Progress</a>
   </div>
-
-  <div class="card">
-    <h2>2. Generate AI</h2>
-
-    <select id="aiType">
-      <option value="explain">Explain Topic</option>
-      <option value="notes">Make Notes</option>
-      <option value="quiz">Make Quiz</option>
-      <option value="timetable">Make Timetable</option>
-      <option value="progress">Find Weak Points</option>
-    </select>
-
-    <input
-      id="topic"
-      type="text"
-      placeholder="Enter topic or subject"
-    >
-
-    <button id="generateBtn">Generate</button>
-
-    <p id="aiStatus"></p>
-
-    <div id="aiResult"></div>
-  </div>
-
-  <div class="card">
-    <h2>Go to</h2>
-
-    <div class="links">
-      <a href="dashboard.html">Dashboard</a>
-      <a href="notes.html">Notes</a>
-      <a href="quiz.html">Quiz</a>
-      <a href="timetable.html">Timetable</a>
-      <a href="progress.html">Progress</a>
-    </div>
-  </div>
-
+</div>
 </div>
 
 <script>
-const GEMINI_MODEL = "gemini-2.5-flash";
-
-const API_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/" +
-  GEMINI_MODEL +
-  ":generateContent?key=";
+const BASE = "https://generativelanguage.googleapis.com/v1beta/";
+const PREFERRED = ["gemini-3.8-flash","gemini-3.7-flash","gemini-3.6-flash","gemini-flash-latest"];
 
 const prompts = {
-  explain:
-    "Explain {TOPIC} in very easy simple language like a teacher, with examples, in English + Hindi mix.",
-
-  notes:
-    "Make easy short notes in simple English + Hindi mix on {TOPIC} for a school student.",
-
-  quiz:
-    "Create 5 easy quiz questions in simple English on {TOPIC}. Give Question, 4 options A B C D, and Correct Answer.",
-
-  timetable:
-    "Create a 7-day study timetable in simple English for {TOPIC}. Give Day 1 to Day 7, each day 3 tasks.",
-
-  progress:
-    "A school student is studying {TOPIC}. Identify likely weak points, common mistakes, important topics to revise, and give a simple improvement plan in English + Hindi mix."
+  explain:"Explain {TOPIC} in very easy simple language like a teacher, with examples, in English + Hindi mix.",
+  notes:"Make easy short notes in simple English + Hindi mix on {TOPIC} for a school student.",
+  quiz:"Create 5 easy quiz questions in simple English on {TOPIC}. Give Question, 4 options A B C D, and Correct Answer.",
+  timetable:"Create a 7-day study timetable in simple English for {TOPIC}. Give Day 1 to Day 7, each day 3 tasks.",
+  progress:"A school student is studying {TOPIC}. Identify likely weak points, common mistakes, important topics to revise, and give a simple improvement plan in English + Hindi mix."
 };
 
-function getKey() {
-  return localStorage.getItem("geminiApiKey") || "";
+const $ = id => document.getElementById(id);
+const getKey = () => localStorage.getItem("geminiApiKey") || "";
+
+function setStatus(m, err){ $("aiStatus").textContent = m; $("aiStatus").style.color = err ? "#d32f2f" : "#6a1b9a"; }
+function showResult(t){ $("aiResult").textContent = t; $("aiResult").style.display = "block"; }
+
+async function listModels(key){
+  const r = await fetch(BASE + "models?pageSize=200&key=" + key);
+  const d = await r.json();
+  if(!r.ok) throw new Error(d?.error?.message || "Could not list models");
+  const names = (d.models || [])
+    .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+    .map(m => m.name.replace("models/",""))
+    .filter(n => n.includes("flash") && !/tts|image|live|audio|embed|thinking-exp/.test(n));
+  names.sort((a,b) => b.localeCompare(a, undefined, {numeric:true}));
+  return names;
 }
 
-function saveKey(key) {
-  localStorage.setItem("geminiApiKey", key.trim());
-}
-
-function setStatus(message, isError = false) {
-  const status = document.getElementById("aiStatus");
-  status.textContent = message;
-  status.style.color = isError ? "#d32f2f" : "#6a1b9a";
-}
-
-function showResult(text) {
-  const result = document.getElementById("aiResult");
-  result.textContent = text;
-  result.style.display = "block";
-}
-
-function saveResult(text) {
-  const type = document.getElementById("aiType").value;
-  localStorage.setItem("ai_" + type, text);
-}
-
-function loadSavedResult() {
-  const type = document.getElementById("aiType").value;
-  const saved = localStorage.getItem("ai_" + type);
-
-  if (saved) {
-    showResult(saved);
+async function tryModel(model, key, prompt){
+  const r = await fetch(BASE + "models/" + model + ":generateContent?key=" + key, {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+  });
+  const d = await r.json();
+  if(!r.ok){
+    const e = new Error(d?.error?.message || "Request failed");
+    e.status = r.status;
+    throw e;
   }
+  const text = d?.candidates?.[0]?.content?.parts?.map(p => p.text).join("\n");
+  if(!text) throw new Error("Empty response from AI");
+  return text;
 }
 
-async function callGemini(prompt) {
+async function callGemini(prompt){
   const key = getKey();
+  if(!key){ setStatus("Paste API key first.", true); alert("Paste API Key first"); return; }
 
-  if (!key) {
-    setStatus("Paste your Gemini API key first.", true);
-    alert("Paste API Key first");
-    return;
-  }
-
-  const button = document.getElementById("generateBtn");
-  button.disabled = true;
-  button.textContent = "Generating...";
-
+  const btn = $("generateBtn");
+  btn.disabled = true; btn.textContent = "Generating...";
   setStatus("AI is thinking, please wait...");
 
-  try {
-    const response = await fetch(API_URL + key, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                text: prompt
-              }
-            ]
-          }
-        ]
-      })
-    });
+  let candidates = [];
+  const cached = localStorage.getItem("workingModel");
+  if(cached) candidates.push(cached);
+  candidates = candidates.concat(PREFERRED);
 
-    const data = await response.json();
+  let lastErr = null, triedList = false;
 
-    if (!response.ok) {
-      throw new Error(
-        data?.error?.message || "Gemini API request failed."
-      );
+  try{
+    for(let i = 0; i < candidates.length; i++){
+      const model = candidates[i];
+      try{
+        const text = await tryModel(model, key, prompt);
+        localStorage.setItem("workingModel", model);
+        localStorage.setItem("ai_" + $("aiType").value, text);
+        showResult(text);
+        $("modelUsed").textContent = "Model used: " + model;
+        setStatus("Done!");
+        return;
+      }catch(e){
+        lastErr = e;
+        const msg = (e.message || "").toLowerCase();
+        if(msg.includes("api key not valid") || msg.includes("api_key_invalid")){
+          throw new Error("Your API key is not valid. Create a new one in Google AI Studio.");
+        }
+        if(msg.includes("quota") || e.status === 429){
+          throw new Error("Free limit reached. Wait 1 minute and try again.");
+        }
+        if(!triedList && i === candidates.length - 1){
+          triedList = true;
+          const found = await listModels(key);
+          candidates = candidates.concat(found.filter(n => !candidates.includes(n)));
+        }
+      }
     }
-
-    const text =
-      data?.candidates?.[0]?.content?.parts
-        ?.map(part => part.text)
-        .join("\n") || "No response received.";
-
-    showResult(text);
-    saveResult(text);
-    setStatus("Done!");
-  } catch (error) {
-    console.error(error);
-    setStatus("Error: " + error.message, true);
-    alert("Gemini error: " + error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Generate";
+    throw lastErr || new Error("No working model found");
+  }catch(e){
+    console.error(e);
+    setStatus("Error: " + e.message, true);
+    alert("Error: " + e.message);
+  }finally{
+    btn.disabled = false; btn.textContent = "Generate";
   }
 }
 
-document.getElementById("saveKeyBtn").addEventListener("click", () => {
-  const key = document.getElementById("apiKey").value.trim();
-
-  if (!key) {
-    alert("Please paste your Gemini API key.");
-    return;
-  }
-
-  saveKey(key);
-  document.getElementById("keyStatus").textContent =
-    "API key saved successfully.";
+$("saveKeyBtn").addEventListener("click", () => {
+  const k = $("apiKey").value.trim();
+  if(!k){ alert("Please paste your Gemini API key."); return; }
+  localStorage.setItem("geminiApiKey", k);
+  localStorage.removeItem("workingModel");
+  $("keyStatus").textContent = "API key saved successfully.";
   alert("API key saved!");
 });
 
-document.getElementById("generateBtn").addEventListener("click", () => {
-  const type = document.getElementById("aiType").value;
-  const topic = document.getElementById("topic").value.trim();
-
-  if (!topic) {
-    alert("Please enter a topic.");
-    return;
-  }
-
-  const prompt = prompts[type].replace("{TOPIC}", topic);
-  callGemini(prompt);
+$("generateBtn").addEventListener("click", () => {
+  const topic = $("topic").value.trim();
+  if(!topic){ alert("Please enter a topic."); return; }
+  callGemini(prompts[$("aiType").value].replace("{TOPIC}", topic));
 });
 
-document.getElementById("aiType").addEventListener("change", loadSavedResult);
+function loadSaved(){
+  const s = localStorage.getItem("ai_" + $("aiType").value);
+  if(s) showResult(s); else $("aiResult").style.display = "none";
+}
+$("aiType").addEventListener("change", loadSaved);
 
 window.addEventListener("DOMContentLoaded", () => {
-  const keyInput = document.getElementById("apiKey");
-
-  if (getKey()) {
-    keyInput.value = getKey();
-    document.getElementById("keyStatus").textContent =
-      "API key is already saved.";
-  }
-
-  loadSavedResult();
+  if(getKey()){ $("apiKey").value = getKey(); $("keyStatus").textContent = "API key is already saved."; }
+  loadSaved();
 });
 </script>
-
 </body>
 </html>
