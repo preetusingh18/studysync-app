@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6a1b9a"><link rel="manifest" href="manifest.json">
+<title>My Notes</title><link rel="stylesheet" href="css/style.css">
+<style>.note{border-radius:16px;padding:14px;margin:10px 0;border-left:6px solid rgba(0,0,0,.25)}.note h3{margin:0 0 6px}.note p{white-space:pre-wrap;margin:0 0 8px}</style></head>
+<body>
+<div class="top"><span id="net"></span><h1>📒 My Notes</h1><p>Write and search notes, even offline.</p></div>
+<div class="wrap">
+  <div class="card">
+    <h2 id="ft">New note</h2>
+    <input id="nt" placeholder="Title">
+    <textarea id="nb" placeholder="Write your note here..."></textarea>
+    <select id="nc">
+      <option value="#fff3e0">🟠 Orange</option><option value="#e8f5e9">🟢 Green</option>
+      <option value="#e3f2fd">🔵 Blue</option><option value="#fce4ec">🌸 Pink</option><option value="#f3e5f5">🟣 Purple</option>
+    </select>
+    <button onclick="saveNote()">💾 Save Note</button>
+  </div>
+  <div class="card"><h2>All Notes</h2><input id="sr" placeholder="🔍 Search notes..." oninput="render()"><div id="list"></div></div>
+</div>
+<div id="nav"></div>
+<script src="js/store.js"></script>
+<script>
+buildNav("mynotes");
+let notes = DB.get("notes", []), editId = null;
+function saveNote(){
+  const t = $("nt").value.trim(), b = $("nb").value.trim();
+  if(!t && !b){ toast("Write something"); return; }
+  if(editId){
+    const n = notes.find(x => x.id === editId);
+    n.t = t; n.b = b; n.c = $("nc").value; n.at = Date.now();
+  }else notes.unshift({id: Date.now(), t: t || "Untitled", b, c: $("nc").value, at: Date.now()});
+  editId = null; $("ft").textContent = "New note";
+  $("nt").value = ""; $("nb").value = "";
+  DB.set("notes", notes); render(); toast("Note saved");
+}
+function edit(id){
+  const n = notes.find(x => x.id === id);
+  editId = id; $("ft").textContent = "Edit note";
+  $("nt").value = n.t; $("nb").value = n.b; $("nc").value = n.c;
+  scrollTo({top: 0, behavior: "smooth"});
+}
+function del(id){ if(confirm("Delete note?")){ notes = notes.filter(x => x.id !== id); DB.set("notes", notes); render(); } }
+function render(){
+  const q = $("sr").value.toLowerCase();
+  const l = notes.filter(n => (n.t + " " + n.b).toLowerCase().includes(q));
+  $("list").innerHTML = l.length ? l.map(n =>
+    '<div class="note" style="background:' + n.c + '"><h3>' + esc(n.t) + '</h3><p>' + esc(n.b) + '</p>' +
+    '<small>' + new Date(n.at).toLocaleString() + '</small><br>' +
+    '<button class="s" onclick="edit(' + n.id + ')">Edit</button><button class="s r" onclick="del(' + n.id + ')">Delete</button></div>'
+  ).join("") : '<div class="empty">No notes found 📝</div>';
+}
+render();
+</script>
+</body></html>
