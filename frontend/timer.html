@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6a1b9a"><link rel="manifest" href="manifest.json">
+<title>Focus Timer</title><link rel="stylesheet" href="css/style.css">
+<style>
+.ring{width:240px;height:240px;border-radius:50%;margin:10px auto;display:flex;align-items:center;justify-content:center;background:conic-gradient(#6a1b9a 0deg,#e1d5ee 0deg)}
+.ring div{width:204px;height:204px;background:#fff;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#time{font-size:50px;font-weight:bold;color:#6a1b9a}
+</style></head>
+<body>
+<div class="top"><span id="net"></span><h1>⏱️ Focus Timer</h1><p>Study in focused sessions. Works offline.</p></div>
+<div class="wrap">
+  <div class="card" style="text-align:center">
+    <div class="row3">
+      <button class="s" onclick="setMode(25,true)">Focus 25</button>
+      <button class="s g" onclick="setMode(5,false)">Break 5</button>
+      <button class="s o" onclick="setMode(15,false)">Long 15</button>
+    </div>
+    <div class="row"><input id="cm" type="number" min="1" max="180" placeholder="Custom minutes"><button class="s" onclick="setMode(+$('cm').value||25,true)">Set</button></div>
+    <div class="ring" id="ring"><div><span id="time">25:00</span><small id="lbl">Focus</small></div></div>
+    <input id="sub" placeholder="Subject (e.g. Maths)">
+    <div class="row"><button class="g" onclick="start()">▶ Start</button><button class="o" onclick="pause()">⏸ Pause</button></div>
+    <button class="r" onclick="resetT()">↺ Reset</button>
+  </div>
+  <div class="card"><h2>Today</h2><div class="stat">
+    <div class="s1"><b id="tm">0</b>minutes studied</div><div class="s4"><b id="ts">0</b>sessions</div></div></div>
+</div>
+<div id="nav"></div>
+<script src="js/store.js"></script>
+<script>
+buildNav("timer");
+let total = 25 * 60, left = total, focus = true, mins = 25, endAt = 0, tm = null;
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0"); }
+function draw(){
+  $("time").textContent = fmt(left);
+  const deg = 360 * (1 - left / total);
+  $("ring").style.background = "conic-gradient(" + (focus ? "#6a1b9a" : "#2e7d32") + " " + deg + "deg,#e1d5ee 0deg)";
+  document.title = fmt(left) + " • Focus";
+}
+function setMode(m, f){
+  pause(); mins = Math.max(1, m); focus = f; total = left = mins * 60;
+  $("lbl").textContent = f ? "Focus" : "Break"; draw();
+}
+function start(){
+  if(tm) return;
+  endAt = Date.now() + left * 1000;
+  tm = setInterval(() => {
+    left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+    draw();
+    if(left === 0) finish();
+  }, 500);
+}
+function pause(){ clearInterval(tm); tm = null; }
+function resetT(){ pause(); left = total; draw(); }
+function beep(){
+  try{
+    const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator();
+    o.connect(c.destination); o.frequency.value = 880; o.start(); setTimeout(() => o.stop(), 700);
+  }catch(e){}
+  if(navigator.vibrate) navigator.vibrate([300,150,300]);
+}
+function finish(){
+  pause(); beep();
+  if(focus){ logStudy(mins, $("sub").value.trim()); toast("Session saved! 🎉"); today2(); }
+  else toast("Break over. Back to study!");
+  left = total; draw();
+}
+function today2(){
+  const l = DB.get("studyLog", []).filter(a => a.date === today());
+  $("tm").textContent = l.reduce((s,a) => s + a.min, 0);
+  $("ts").textContent = l.length;
+}
+draw(); today2();
+</script>
+</body></html>
