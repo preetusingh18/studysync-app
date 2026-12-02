@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6a1b9a"><link rel="manifest" href="manifest.json">
+<title>Flashcards</title><link rel="stylesheet" href="css/style.css">
+<style>
+.fc{min-height:210px;border-radius:20px;padding:22px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:21px;font-weight:bold;color:#fff;background:linear-gradient(135deg,#6a1b9a,#1976d2);cursor:pointer;margin:10px 0}
+.fc.back{background:linear-gradient(135deg,#2e7d32,#00acc1)}
+</style></head>
+<body>
+<div class="top"><span id="net"></span><h1>🃏 Flashcards</h1><p>Make cards. Revise anywhere, offline.</p></div>
+<div class="wrap">
+  <div id="study" class="card" style="display:none"></div>
+  <div class="card">
+    <h2>Add a card</h2>
+    <input id="dn" list="dl" placeholder="Deck name (e.g. Maths Formulas)"><datalist id="dl"></datalist>
+    <input id="q" placeholder="Question / Front">
+    <input id="a" placeholder="Answer / Back">
+    <button onclick="addCard()">+ Add Card</button>
+  </div>
+  <div class="card"><h2>My Decks</h2><div id="decks"></div></div>
+</div>
+<div id="nav"></div>
+<script src="js/store.js"></script>
+<script>
+buildNav("flashcards");
+let decks = DB.get("decks", []), cur = -1, queue = [], qi = 0, flipped = false;
+function save(){ DB.set("decks", decks); render(); }
+function addCard(){
+  const n = $("dn").value.trim(), q = $("q").value.trim(), a = $("a").value.trim();
+  if(!n || !q || !a){ toast("Fill deck, question and answer"); return; }
+  let d = decks.find(x => x.name.toLowerCase() === n.toLowerCase());
+  if(!d){ d = {name: n, cards: []}; decks.push(d); }
+  d.cards.push({q, a, known: false});
+  $("q").value = ""; $("a").value = "";
+  save(); toast("Card added");
+}
+function delDeck(i){ if(confirm("Delete this deck?")){ decks.splice(i,1); save(); } }
+function render(){
+  $("dl").innerHTML = decks.map(d => '<option value="' + esc(d.name) + '">').join("");
+  $("decks").innerHTML = decks.length ? decks.map((d,i) => {
+    const k = d.cards.filter(c => c.known).length;
+    const p = d.cards.length ? Math.round(k * 100 / d.cards.length) : 0;
+    return '<div class="item"><div class="tt">' + esc(d.name) + '<small>' + d.cards.length + ' cards • ' + k + ' known</small><div class="bar"><div style="width:' + p + '%"></div></div></div>' +
+      '<button class="s g" onclick="study(' + i + ')">Study</button><button class="s r" onclick="delDeck(' + i + ')">✕</button></div>';
+  }).join("") : '<div class="empty">No decks yet. Add your first card 👆</div>';
+}
+function study(i){
+  cur = i;
+  queue = decks[i].cards.map((c, idx) => idx).sort((a, b) => (decks[i].cards[a].known - decks[i].cards[b].known) || Math.random() - .5);
+  qi = 0; flipped = false; show();
+  $("study").scrollIntoView({behavior: "smooth"});
+}
+function show(){
+  const s = $("study"); s.style.display = "block";
+  if(qi >= queue.length){
+    const d = decks[cur], k = d.cards.filter(c => c.known).length;
+    s.innerHTML = '<h2>🎉 Done!</h2><p>' + k + ' of ' + d.cards.length + ' cards known.</p><button onclick="study(' + cur + ')">Study Again</button><button class="o" onclick="closeS()">Close</button>';
+    return;
+  }
+  const c = decks[cur].cards[queue[qi]];
+  s.innerHTML = '<h2>' + esc(decks[cur].name) + ' • ' + (qi+1) + '/' + queue.length + '</h2>' +
+    '<div class="fc' + (flipped ? " back" : "") + '" onclick="flip()">' + esc(flipped ? c.a : c.q) + '</div>' +
+    '<small>Tap card to flip</small>' +
+    (flipped ? '<div class="row"><button class="g" onclick="mark(true)">✅ I knew it</button><button class="r" onclick="mark(false)">🔁 Again</button></div>' : '<button onclick="flip()">Show Answer</button>') +
+    '<button class="o" onclick="closeS()">Close</button>';
+}
+function flip(){ flipped = !flipped; show(); }
+function mark(k){ decks[cur].cards[queue[qi]].known = k; DB.set("decks", decks); qi++; flipped = false; show(); render(); }
+function closeS(){ $("study").style.display = "none"; }
+render();
+</script>
+</body></html>
