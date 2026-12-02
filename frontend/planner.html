@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6a1b9a"><link rel="manifest" href="manifest.json">
+<title>Planner</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<div class="top"><span id="net"></span><h1>✅ Study Planner</h1><p>Plan your tasks. Works offline.</p></div>
+<div class="wrap">
+  <div class="card">
+    <h2>Add task</h2>
+    <input id="t" placeholder="Task (e.g. Solve 20 percentage questions)">
+    <div class="row"><input id="s" placeholder="Subject"><input id="d" type="date"></div>
+    <select id="p"><option value="high">🔴 High priority</option><option value="med" selected>🟠 Medium</option><option value="low">🟢 Low</option></select>
+    <button onclick="add()">+ Add Task</button>
+  </div>
+  <div class="card">
+    <h2>Progress</h2>
+    <div class="bar"><div id="pb" style="width:0"></div></div>
+    <div id="pt"></div>
+    <div class="row3" style="margin-top:8px">
+      <button class="s" onclick="setF('all')">All</button>
+      <button class="s o" onclick="setF('todo')">Pending</button>
+      <button class="s g" onclick="setF('done')">Done</button>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+<div id="nav"></div>
+<script src="js/store.js"></script>
+<script>
+buildNav("planner");
+let tasks = DB.get("tasks", []), filter = "all";
+const order = {high:0, med:1, low:2};
+function save(){ DB.set("tasks", tasks); render(); }
+function add(){
+  const t = $("t").value.trim();
+  if(!t){ toast("Write a task first"); return; }
+  tasks.unshift({id: Date.now(), t, sub: $("s").value.trim(), due: $("d").value, pr: $("p").value, done: false});
+  $("t").value = ""; $("s").value = "";
+  save(); toast("Task added");
+}
+function tog(id){ const x = tasks.find(a => a.id === id); x.done = !x.done; save(); }
+function del(id){ tasks = tasks.filter(a => a.id !== id); save(); }
+function setF(f){ filter = f; render(); }
+function render(){
+  const done = tasks.filter(a => a.done).length;
+  const pct = tasks.length ? Math.round(done * 100 / tasks.length) : 0;
+  $("pb").style.width = pct + "%";
+  $("pt").textContent = done + " of " + tasks.length + " done (" + pct + "%)";
+  let l = tasks.filter(a => filter === "all" || (filter === "done" ? a.done : !a.done));
+  l.sort((a,b) => a.done - b.done || order[a.pr] - order[b.pr] || (a.due || "9").localeCompare(b.due || "9"));
+  $("list").innerHTML = l.length ? l.map(a => {
+    const late = a.due && !a.done && a.due < today();
+    return '<div class="item' + (a.done ? " done" : "") + '"><input type="checkbox" ' + (a.done ? "checked" : "") + ' onchange="tog(' + a.id + ')">' +
+      '<div class="tt">' + esc(a.t) + '<small><span class="chip ' + a.pr + '">' + a.pr + '</span>' + (a.sub ? esc(a.sub) + " " : "") +
+      (a.due ? "• " + a.due + (late ? " ⚠️ Late" : "") : "") + '</small></div>' +
+      '<button class="s r" onclick="del(' + a.id + ')">✕</button></div>';
+  }).join("") : '<div class="empty">No tasks here yet 🎯</div>';
+}
+render();
+</script>
+</body></html>
