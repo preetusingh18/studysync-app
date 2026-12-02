@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6a1b9a"><link rel="manifest" href="manifest.json">
+<title>Stats</title><link rel="stylesheet" href="css/style.css">
+<style>
+.chart{display:flex;align-items:flex-end;justify-content:space-between;height:150px;gap:6px;margin-top:10px}
+.col{flex:1;text-align:center;font-size:11px}
+.col div{background:linear-gradient(180deg,#8e24aa,#1976d2);border-radius:8px 8px 0 0;min-height:3px}
+</style></head>
+<body>
+<div class="top"><span id="net"></span><h1>📊 My Progress</h1><p>Your study habits at a glance.</p></div>
+<div class="wrap">
+  <div class="card"><div class="stat">
+    <div class="s3"><b id="streak">0</b>🔥 day streak</div>
+    <div class="s1"><b id="today">0</b>min today</div>
+    <div class="s2"><b id="total">0</b>total hours</div>
+    <div class="s4"><b id="tasks">0</b>tasks done</div>
+  </div></div>
+  <div class="card"><h2>Last 7 days (minutes)</h2><div class="chart" id="chart"></div></div>
+  <div class="card"><h2>By subject</h2><div id="subs"></div></div>
+  <div class="card"><h2>🃏 Cards known</h2><div class="bar"><div id="cb" style="width:0"></div></div><div id="ct"></div></div>
+  <div class="card">
+    <h2>💾 Backup</h2>
+    <p><small>Your data lives only in this browser. Download a backup before clearing browser data or changing phone.</small></p>
+    <button class="g" onclick="backup()">⬇ Download Backup</button>
+    <button class="o" onclick="$('rf').click()">⬆ Restore Backup</button>
+    <input id="rf" type="file" accept=".json" style="display:none" onchange="restore(this)">
+  </div>
+</div>
+<div id="nav"></div>
+<script src="js/store.js"></script>
+<script>
+buildNav("stats");
+const log = DB.get("studyLog", []);
+const byDate = {};
+log.forEach(a => byDate[a.date] = (byDate[a.date] || 0) + a.min);
+function ds(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+
+let streak = 0, d = new Date();
+if(!byDate[ds(d)]) d.setDate(d.getDate() - 1);
+while(byDate[ds(d)]){ streak++; d.setDate(d.getDate() - 1); }
+$("streak").textContent = streak;
+$("today").textContent = byDate[today()] || 0;
+$("total").textContent = (log.reduce((s,a) => s + a.min, 0) / 60).toFixed(1);
+$("tasks").textContent = DB.get("tasks", []).filter(t => t.done).length;
+
+const days = [];
+for(let i = 6; i >= 0; i--){ const x = new Date(); x.setDate(x.getDate() - i); days.push({k: ds(x), n: x.toLocaleDateString("en", {weekday: "short"})}); }
+const mx = Math.max(30, ...days.map(x => byDate[x.k] || 0));
+$("chart").innerHTML = days.map(x => {
+  const v = byDate[x.k] || 0;
+  return '<div class="col">' + v + '<div style="height:' + Math.round(v * 110 / mx) + 'px"></div>' + x.n + '</div>';
+}).join("");
+
+const bs = {};
+log.forEach(a => bs[a.subject] = (bs[a.subject] || 0) + a.min);
+const subs = Object.entries(bs).sort((a,b) => b[1] - a[1]), tot = subs.reduce((s,a) => s + a[1], 0) || 1;
+$("subs").innerHTML = subs.length ? subs.map(s =>
+  '<div>' + esc(s[0]) + ' — ' + s[1] + ' min<div class="bar"><div style="width:' + Math.round(s[1] * 100 / tot) + '%"></div></div></div>'
+).join("") : '<div class="empty">Use the Focus timer to see subjects here</div>';
+
+const cards = DB.get("decks", []).flatMap(x => x.cards), kn = cards.filter(c => c.known).length;
+$("cb").style.width = (cards.length ? Math.round(kn * 100 / cards.length) : 0) + "%";
+$("ct").textContent = kn + " of " + cards.length + " cards known";
+
+const KEYS = ["tasks","decks","notes","studyLog"];
+function backup(){
+  const o = {}; KEYS.forEach(k => o[k] = DB.get(k, []));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], {type: "application/json"}));
+  a.download = "studysync-backup-" + today() + ".json";
+  a.click(); toast("Backup downloaded");
+}
+function restore(inp){
+  const f = inp.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const o = JSON.parse(r.result);
+      KEYS.forEach(k => { if(Array.isArray(o[k])) DB.set(k, o[k]); });
+      toast("Restored!"); setTimeout(() => location.reload(), 800);
+    }catch(e){ alert("Invalid backup file"); }
+  };
+  r.readAsText(f);
+}
+</script>
+</body></html>
