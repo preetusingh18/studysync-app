@@ -1,41 +1,136 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Live Study Room</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Study Room - StudySync</title>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: #f4f6f9;
+  padding: 20px;
+}
+.box {
+  background: white;
+  max-width: 500px;
+  margin: 30px auto;
+  padding: 25px;
+  border-radius: 15px;
+  box-shadow: 0 5px 20px #ddd;
+}
+button {
+  padding: 10px 18px;
+  margin: 5px;
+  border: none;
+  border-radius: 8px;
+  background: #4f46e5;
+  color: white;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: .5;
+}
+#timer {
+  font-size: 32px;
+  font-weight: bold;
+  color: #4f46e5;
+}
+</style>
 </head>
-<body style="font-family: Arial; text-align:center; padding:20px;">
-  <h2>🔴 Live Study Room - SSC Batch</h2>
-  <p>Study together with your friends</p>
-  
-  <!-- Room status -->
-  <div id="roomStatus" style="background:#e0ffe0; padding:10px; border-radius:10px;">
-    <p>🟢 3 Friends are studying now</p>
-    <p id="timer">Study Time: 00:25:00</p>
-  </div>
 
-  <!-- Friends list -->
-  <div style="margin-top:20px;">
-    <h4>Friends in room:</h4>
-    <p>👩‍🎓 Preeti - Maths (Online)</p>
-    <p>👨‍🎓 Aman - Science (Online)</p>
-    <p>👩‍🎓 Riya - English (Studying...)</p>
-  </div>
+<body>
 
-  <button onclick="startStudy()" style="padding:10px 20px; background:#667eea; color:white; border:none; border-radius:10px; margin-top:20px;">Start Studying Together</button>
+<div class="box">
+<h2>🔴 Live Study Room - SSC Batch</h2>
+<p>Study together with your friends</p>
 
-  <script>
-    // Timer for live study session
-    let seconds = 1500;
-    function startStudy() {
-      // Start the live study timer
-      alert("You joined the live study room! Your friends can see you are studying.");
-      setInterval(() => {
-        seconds--;
-        let m = Math.floor(seconds/60);
-        let s = seconds%60;
-        document.getElementById('timer').innerText = `Study Time: 00:${m}:${s}`;
-      }, 1000);
+<p id="status">⚪ Not Joined</p>
+<h3 id="timer">25:00</h3>
+
+<button id="joinBtn" onclick="joinRoom()">Join Room</button>
+<button onclick="startStudy()">Start</button>
+<button onclick="pauseStudy()">Pause</button>
+<button onclick="resetStudy()">Reset</button>
+<button onclick="leaveRoom()">Leave Room</button>
+
+<h3>Friends in Room</h3>
+<div id="friends">No friends connected yet</div>
+</div>
+
+<script>
+let seconds = 1500;
+let interval = null;
+let joined = false;
+
+function updateTimer() {
+  let m = Math.floor(seconds / 60);
+  let s = seconds % 60;
+
+  document.getElementById("timer").innerText =
+    String(m).padStart(2,"0") + ":" +
+    String(s).padStart(2,"0");
+}
+
+function joinRoom() {
+  joined = true;
+  document.getElementById("status").innerText =
+    "🟢 You joined the room";
+
+  document.getElementById("joinBtn").disabled = true;
+  document.getElementById("friends").innerText =
+    "🟢 You are studying";
+}
+
+function startStudy() {
+  if (!joined) {
+    alert("Please Join Room First!");
+    return;
+  }
+
+  if (interval !== null || seconds <= 0) return;
+
+  document.getElementById("status").innerText =
+    "🟢 Study Session Running";
+
+  interval = setInterval(() => {
+    if (seconds > 0) {
+      seconds--;
+      updateTimer();
+    } else {
+      pauseStudy();
+      document.getElementById("status").innerText =
+        "✅ Study Session Completed!";
+      alert("25 Minutes Completed!");
     }
-  </script>
+  }, 1000);
+}
+
+function pauseStudy() {
+  clearInterval(interval);
+  interval = null;
+}
+
+function resetStudy() {
+  pauseStudy();
+  seconds = 1500;
+  updateTimer();
+  document.getElementById("status").innerText =
+    joined ? "🟢 You joined the room" : "⚪ Not Joined";
+}
+
+function leaveRoom() {
+  pauseStudy();
+  joined = false;
+  document.getElementById("joinBtn").disabled = false;
+  document.getElementById("status").innerText =
+    "⚪ You left the room";
+  document.getElementById("friends").innerText =
+    "No friends connected yet";
+}
+</script>
+
 </body>
 </html>
