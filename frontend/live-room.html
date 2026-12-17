@@ -6,148 +6,277 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Live Study Room - StudySync</title>
 
-<style> 
-  <script type="module">
-import { initializeApp } from
-"https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-
-import { getDatabase } from
-"https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
-
-// यहाँ अपना पूरा firebaseConfig पेस्ट करें
-const firebaseConfig = {
-  // अपना Firebase Config यहाँ डालें
-};
-
-const app = initializeApp(firebaseConfig);
-const database = getDatabase(app);
-
-console.log("Firebase Connected Successfully!");
-</script>
-body {
-  font-family: Arial;
-  text-align: center;
-  background: #f4f6f9;
-  padding: 20px;
+<style>
+*{box-sizing:border-box}
+body{
+  font-family:Arial,sans-serif;
+  background:#f0f3ff;
+  margin:0;
+  padding:20px;
 }
-.box {
-  background: white;
-  max-width: 500px;
-  margin: 30px auto;
-  padding: 25px;
-  border-radius: 15px;
-  box-shadow: 0 5px 20px #ddd;
+.container{
+  max-width:600px;
+  margin:auto;
 }
-button {
-  padding: 10px 18px;
-  margin: 5px;
-  border: none;
-  border-radius: 8px;
-  background: #4f46e5;
-  color: white;
-  cursor: pointer;
+.header{
+  background:linear-gradient(135deg,#667eea,#764ba2);
+  color:white;
+  padding:22px;
+  border-radius:15px;
+  text-align:center;
 }
-button:disabled {
-  opacity: .5;
+.card{
+  background:white;
+  padding:20px;
+  margin-top:18px;
+  border-radius:14px;
+  box-shadow:0 3px 12px #00000012;
 }
-#timer {
-  font-size: 32px;
-  font-weight: bold;
-  color: #4f46e5;
+input{
+  width:100%;
+  padding:13px;
+  margin:8px 0;
+  border:1px solid #ddd;
+  border-radius:8px;
+  font-size:15px;
 }
+button{
+  background:#667eea;
+  color:white;
+  border:0;
+  padding:12px 18px;
+  border-radius:8px;
+  cursor:pointer;
+  margin:5px 0;
+}
+button:disabled{opacity:.5}
+#chatBox{
+  height:250px;
+  overflow-y:auto;
+  background:#f5f6ff;
+  padding:12px;
+  border-radius:10px;
+  margin:12px 0;
+}
+.message{
+  background:white;
+  padding:10px;
+  border-radius:9px;
+  margin:7px 0;
+  overflow-wrap:anywhere;
+}
+.small{color:#666;font-size:13px}
+.hidden{display:none}
 </style>
 </head>
 
 <body>
+<div class="container">
 
-<div class="box">
-<h2>🔴 Live Study Room - SSC Batch</h2>
-<p>Study together with your friends</p>
+  <div class="header">
+    <h1>📚 StudySync</h1>
+    <h2>Live Study Room</h2>
+    <p>Study Together • Learn Together</p>
+  </div>
 
-<p id="status">⚪ Not Joined</p>
-<h3 id="timer">25:00</h3>
+  <div class="card">
+    <p id="status">Checking Login...</p>
+    <button onclick="createRoom()">+ Create Study Room</button>
 
-<button id="joinBtn" onclick="joinRoom()">Join Room</button>
-<button onclick="startStudy()">Start</button>
-<button onclick="pauseStudy()">Pause</button>
-<button onclick="resetStudy()">Reset</button>
-<button onclick="leaveRoom()">Leave Room</button>
+    <hr>
 
-<h3>Friends in Room</h3>
-<div id="friends">No friends connected yet</div>
+    <h3>Join Existing Room</h3>
+    <input id="roomCode" placeholder="Enter Room Code">
+    <button onclick="joinRoom()">Join Room</button>
+  </div>
+
+  <div class="card hidden" id="roomPanel">
+    <h3 id="roomTitle">Study Room</h3>
+    <p>Room Code: <b id="currentCode"></b></p>
+    <p class="small">Share this code with your study friends.</p>
+
+    <hr>
+
+    <h3>💬 Live Group Chat</h3>
+    <div id="chatBox"></div>
+
+    <input id="chatInput" placeholder="Write your message...">
+    <button onclick="sendMessage()">Send Message</button>
+    <button onclick="leaveRoom()" style="background:#e05252">
+      Leave Room
+    </button>
+  </div>
+
 </div>
 
-<script>
-let seconds = 1500;
-let interval = null;
-let joined = false;
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
 
-function updateTimer() {
-  let m = Math.floor(seconds / 60);
-  let s = seconds % 60;
+import {
+ getAuth,onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
 
-  document.getElementById("timer").innerText =
-    String(m).padStart(2,"0") + ":" +
-    String(s).padStart(2,"0");
+import {
+ getDatabase,ref,set,get,push,onValue,onChildAdded
+} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyCQmJXsYXcmy59nDvFJ43QODPekCtjNuJc",
+ authDomain: "studysync-ec234.firebaseapp.com",
+ databaseURL: "https://studysync-ec234-default-rtdb.firebaseio.com",
+ projectId: "studysync-ec234",
+ storageBucket: "studysync-ec234.firebasestorage.app",
+ messagingSenderId: "626094586406",
+ appId: "1:626094586406:web:504f587cee3873192744e7"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+let currentUser = null;
+let currentRoom = null;
+let stopMessages = null;
+
+const statusText = document.getElementById("status");
+const roomPanel = document.getElementById("roomPanel");
+const chatBox = document.getElementById("chatBox");
+
+onAuthStateChanged(auth,user=>{
+ currentUser=user;
+
+ if(user){
+   statusText.textContent="Logged in as: "+user.email;
+ }else{
+   statusText.textContent="Please login first.";
+   roomPanel.classList.add("hidden");
+ }
+});
+
+async function createRoom(){
+ if(!currentUser){
+   alert("Please login first!");
+   return;
+ }
+
+ try{
+   const roomRef=push(ref(db,"roomInfo"));
+   const code=roomRef.key;
+
+   await set(roomRef,{
+     name:"Study Room",
+     ownerUid:currentUser.uid,
+     createdAt:Date.now()
+   });
+
+   await set(ref(db,"roomMembers/"+code+"/"+currentUser.uid),true);
+
+   openRoom(code);
+ }catch(error){
+   alert(error.message);
+ }
 }
 
-function joinRoom() {
-  joined = true;
-  document.getElementById("status").innerText =
-    "🟢 You joined the room";
+async function joinRoom(){
+ if(!currentUser){
+   alert("Please login first!");
+   return;
+ }
 
-  document.getElementById("joinBtn").disabled = true;
-  document.getElementById("friends").innerText =
-    "🟢 You are studying";
+ const code=document.getElementById("roomCode").value.trim();
+
+ if(!code){
+   alert("Enter Room Code");
+   return;
+ }
+
+ try{
+   const snapshot=await get(ref(db,"roomInfo/"+code));
+
+   if(!snapshot.exists()){
+     alert("Room not found!");
+     return;
+   }
+
+   await set(ref(db,"roomMembers/"+code+"/"+currentUser.uid),true);
+   openRoom(code);
+ }catch(error){
+   alert(error.message);
+ }
 }
 
-function startStudy() {
-  if (!joined) {
-    alert("Please Join Room First!");
-    return;
-  }
+function openRoom(code){
+ currentRoom=code;
 
-  if (interval !== null || seconds <= 0) return;
+ document.getElementById("currentCode").textContent=code;
+ document.getElementById("roomTitle").textContent="Study Room";
+ roomPanel.classList.remove("hidden");
+ chatBox.replaceChildren();
 
-  document.getElementById("status").innerText =
-    "🟢 Study Session Running";
+ if(stopMessages) stopMessages();
 
-  interval = setInterval(() => {
-    if (seconds > 0) {
-      seconds--;
-      updateTimer();
-    } else {
-      pauseStudy();
-      document.getElementById("status").innerText =
-        "✅ Study Session Completed!";
-      alert("25 Minutes Completed!");
-    }
-  }, 1000);
+ const messagesRef=ref(db,"roomMessages/"+code);
+
+ stopMessages=onChildAdded(messagesRef,snapshot=>{
+   const msg=snapshot.val();
+   const div=document.createElement("div");
+   div.className="message";
+
+   const sender=document.createElement("b");
+   sender.textContent=msg.senderName || "Student";
+
+   const content=document.createElement("p");
+   content.textContent=msg.text || "";
+
+   div.append(sender,content);
+   chatBox.appendChild(div);
+   chatBox.scrollTop=chatBox.scrollHeight;
+ });
 }
 
-function pauseStudy() {
-  clearInterval(interval);
-  interval = null;
+async function sendMessage(){
+ if(!currentUser || !currentRoom) return;
+
+ const input=document.getElementById("chatInput");
+ const message=input.value.trim();
+
+ if(!message) return;
+
+ try{
+   const messageRef=push(ref(db,"roomMessages/"+currentRoom));
+
+   await set(messageRef,{
+     senderUid:currentUser.uid,
+     senderName:currentUser.email,
+     text:message,
+     createdAt:Date.now()
+   });
+
+   input.value="";
+ }catch(error){
+   alert(error.message);
+ }
 }
 
-function resetStudy() {
-  pauseStudy();
-  seconds = 1500;
-  updateTimer();
-  document.getElementById("status").innerText =
-    joined ? "🟢 You joined the room" : "⚪ Not Joined";
+function leaveRoom(){
+ currentRoom=null;
+
+ if(stopMessages){
+   stopMessages();
+   stopMessages=null;
+ }
+
+ roomPanel.classList.add("hidden");
+ chatBox.replaceChildren();
 }
 
-function leaveRoom() {
-  pauseStudy();
-  joined = false;
-  document.getElementById("joinBtn").disabled = false;
-  document.getElementById("status").innerText =
-    "⚪ You left the room";
-  document.getElementById("friends").innerText =
-    "No friends connected yet";
-}
+window.createRoom=createRoom;
+window.joinRoom=joinRoom;
+window.sendMessage=sendMessage;
+window.leaveRoom=leaveRoom;
 </script>
 
 </body>
-</html>
+  </html>
+  
