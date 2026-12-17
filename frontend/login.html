@@ -1,35 +1,18 @@
+<<!DOCTYPE html>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - StudySync</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-    <div class="box">
-        <h2>StudySync Login</h2>
-
-        <input id="email" type="email" placeholder="Email" required>
-
-        <input id="password" type="password" placeholder="Password" required>
-
-        <button class="btn" onclick="login()">Login</button>
-
-        <p style="text-align:center; margin-top:15px;">
-            No account? <a href="signup.html">Signup</a>
-        </p>
-
-        <p>
-            <a href="#" onclick="resetPassword()">Forgot Password?</a>
-        </p>
-
-        <p id="message"></p>
-    </div>
-
-    <script type="module" src="js/auth.js"></script>
-
-</body>
+<html>  
+<head>  
+    <title>Login - StudySync</title>  
+    <link rel="stylesheet" href="style.css">  
+</head>  
+<body>  
+    <div class="box">  
+        <h2>StudySync Login</h2>  
+        <input id="email" placeholder="Email">  
+        <input id="password" type="password" placeholder="Password">  
+        <button class="btn" onclick="login()">Login</button>  
+        <p style="text-align:center; margin-top:15px;">No account? <a href="signup.html">Signup</a></p>  
+    </div>  
+    <script src="js/auth.js"></script>  
+</body>  
 </html>
