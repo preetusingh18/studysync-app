@@ -83,7 +83,18 @@ button:disabled{opacity:.5}
     <p id="status">Checking Login...</p>
     <button onclick="createRoom()">+ Create Study Room</button>
 
-    <hr>
+    <hr><!-- Study Timer -->
+<div class="card" id="studyTimer">
+  <h3>⏱️ Study Timer</h3>
+
+  <h1 id="timerDisplay">25:00</h1>
+
+  <p id="timerStatus">Ready to study!</p>
+
+  <button onclick="startTimer()">▶ Start</button>
+  <button onclick="pauseTimer()">⏸ Pause</button>
+  <button onclick="resetTimer()">↻ Reset</button>
+</div>
 
     <h3>Join Existing Room</h3>
     <input id="roomCode" placeholder="Enter Room Code">
