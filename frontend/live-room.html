@@ -97,6 +97,45 @@ button:disabled{opacity:.5}
 
     <hr>
 
+<div class="card" id="videoSection">
+
+  <h3>🎥 Live Video Meeting</h3>
+
+  <div id="videoGrid">
+    <div>
+      <video id="localVideo"
+        autoplay muted playsinline></video>
+      <p>You</p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="startVideo()">📹 Start Camera</button>
+    <button onclick="toggleMic()">🎤 Mic</button>
+    <button onclick="shareScreen()">🖥 Share Screen</button>
+    <button onclick="stopScreen()">Stop Sharing</button>
+  </div>
+
+</div>
+
+<style>
+#videoGrid {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:10px;
+}
+#videoGrid video {
+  width:100%;
+  background:#222;
+  border-radius:12px;
+  aspect-ratio:4/3;
+  object-fit:cover;
+}
+.controls button {
+  margin:5px;
+}
+</style>
+    
     <h3>💬 Live Group Chat</h3>
     <div id="chatBox"></div>
 
