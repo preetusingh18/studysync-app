@@ -1,36 +1,45 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="manifest" href="manifest.json">
-  <title>StudySync</title>
+  <title>Login Page</title>
 </head>
+<body>
+  <h2>Login / Signup</h2>
 
-<body style="text-align:center; font-family:Arial; margin-top:60px;">
+  <input id="email" placeholder="Email" type="email"><br><br>
+  <input id="password" placeholder="Password" type="password"><br><br>
+  <button onclick="signup()">Signup</button>
+  <button onclick="login()">Login</button>
 
-  <h1>Welcome to StudySync</h1>
-  <p>Notes, Quiz aur AI Notes - Sab ek jagah</p>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-  <a href="login.html">
-    <button>Login / Start</button>
-  </a>
+  const firebaseConfig = {
+    apiKey: "TUMHARI_API_KEY",
+    authDomain: "TUMHARA-PROJECT.firebaseapp.com",
+    projectId: "TUMHARA-PROJECT",
+    appId: "TUMHARA_APP_ID"
+  };
 
-  <br><br>
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
 
-  <a href="ai.html">
-    <button>AI Notes</button>
-  </a>
+  window.signup = function() {
+    let email = document.getElementById("email").value;
+    let pass = document.getElementById("password").value;
+    createUserWithEmailAndPassword(auth, email, pass)
+      .then(() => alert("Signup Ho Gaya!"))
+      .catch((e) => alert(e.message));
+  }
 
-  <br><br>
-
-  <a href="live-study-room.html">
-    <button>Live Study Room</button>
-  </a>
-
-  <script src="js/store.js"></script>
-
+  window.login = function() {
+    let email = document.getElementById("email").value;
+    let pass = document.getElementById("password").value;
+    signInWithEmailAndPassword(auth, email, pass)
+      .then(() => alert("Login Ho Gaya!"))
+      .catch((e) => alert(e.message));
+  }
+</script>
 </body>
 </html>
-
